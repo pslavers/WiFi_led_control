@@ -1,0 +1,31 @@
+# IDF builds
+/build/
+/build_*/
+/sdkconfig
+/sdkconfig.old
+/sdkconfig.ci
+/managed_components/
+/dependencies.lock
+
+# IDE & misc
+/.vscode/
+/.idea/
+/.ccls-cache/
+/.clangd
+compile_commands.json
+*.log
+.DS_Store
+Thumbs.db
+
+# Vim/gVim artifacts
+*.swp
+*.swo
+*.swn
+.*.swp
+.*.swo
+.*.swn
+*.un~
+*~
+.netrwhist
+Session.vim
+

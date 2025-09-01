@@ -1,0 +1,81 @@
+WiFi_led_control: Day Summary (ESP32-GATEWAY-EA)
+================================================
+Author: Phil Lavers / ChatGPT Date:   2025-08-31 (Australia/Sydney)
+
+Context
+-------
+Goal: build a small ESP-IDF v5.5 C project for Olimex ESP32-GATEWAY-EA that
+connects to Wi-Fi (STA), serves a tiny HTTP page at "/" with links to toggle the
+on-board user LED, and keep CLion as a fast editor and indexer while builds and
+flashing run via idf.py in CMD.
+
+Project Paths
+-------------
+Project folder:
+D:\Moonacres_Farm\projects\computing\olimex_esp32_gateway\WiFi_led_control ESP-IDF
+version: v5.5, target: esp32 (Xtensa), OS: Windows 11.
+
+Board Notes
+-----------
+User LED on GPIO33 (status LED). Reset button present (RST1 to EN). User button on
+GPIO34 (input only). Power LED and RJ45 LEDs are not MCU controllable.
+
+Code State Today
+----------------
+App structure complete. Wi-Fi station connects using menuconfig credentials; HTTP
+server runs, endpoints "/" and "/led?state=0|1" toggle LED GPIO33. Files:
+- CMakeLists.txt (top) and main/CMakeLists.txt (component)
+- main/main.c (starts Wi-Fi, launches HTTP server)
+- main/app_wifi.c, main/app_wifi.h (Wi-Fi init, event handling, wait for IP)
+- main/app_httpd.c, main/app_httpd.h (HTTP server handlers)
+- main/Kconfig.projbuild (SSID and password options)
+
+Fixes Applied
+-------------
+Changes made so the project compiles cleanly under IDF v5.5:
+- Type mismatch fixed: store IP as esp_ip4_addr_t and include esp_netif_ip_addr.h;
+  use IPSTR/IP2STR for logging.
+- Corrected malformed format string in ESP_LOGI for SSID logging.
+
+Partition Table
+---------------
+Default "Single factory app, no OTA" is sufficient. Verify with "idf.py
+partition-table" and check size with "idf.py size" (keep app < 1,048,576 bytes).
+No custom table added.
+
+Build and Flash (CMD)
+---------------------
+Use these commands in an ESP-IDF 5.5 CMD:
+- cd /d D:\Moonacres_Farm\projects\computing\olimex_esp32_gateway\WiFi_led_control
+- idf.py set-target esp32
+- idf.py menuconfig    (WiFi Configuration -> set SSID and password)
+- idf.py build
+- idf.py -p COMx flash monitor
+
+CLion Setup Used
+----------------
+The summary is that the plugin ESP-IDF is loaded into CLion.
+BUt, CLion *HAS* to be launched from within a CMD prompt with a working IDF
+environment. The easiest way to do this is to use the icon on the desktop. Once 
+this is up and going, run the script 'clion.bat' to start CLion. From here,
+everythring should work from within CLion.
+See this guide:
+https://www.jetbrains.com/help/clion/esp-idf.html#env-vars
+CLion used as an editor/indexer via compile_commands.json; build in Terminal with
+idf.py.
+- Generate database: idf.py -B build_clion -D CMAKE_EXPORT_COMPILE_COMMANDS=ON
+  reconfigure; then copy build_clion\compile_commands.json to project root.
+- Open compile_commands.json as a Compilation Database project in CLion.
+- Increase IntelliSense limit: Help -> Edit Custom Properties... then add
+  idea.max.intellisense.filesize=16384 and restart CLion.
+- Optional launcher .bat to preload IDF env then start CLion: call
+  C:\Espressif\frameworks\esp-idf-v5.5\export.bat  and then  start ""
+  "C:\Users\phil\AppData\Local\Programs\CLion\bin\clion64.exe".
+
+
+Proposed Next Steps
+-------------------
+- Wire the GPIO34 button to toggle LED with debouncing.
+- Add JSON API: /api/led?on=1 with JSON response.
+- Add mDNS: esp32-led.local for easier access.
+- Add OTA support and adjust partitioning when features grow.

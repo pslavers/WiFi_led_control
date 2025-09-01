@@ -1,0 +1,115 @@
+Project Summary: ESP32-GATEWAY-EA WiFi_led_control
+
+Date: 2025-08-31 (Australia/Sydney)
+
+Context
+
+Goal: Create a small ESP-IDF v5.5 C/C++ app for Olimex ESP32-GATEWAY-EA to control
+the on-board user LED over Wi-Fi via a tiny HTTP server, and make CLion a fast,
+reliable editor and code indexer while keeping builds in CMD with idf.py.
+
+Repo and Paths
+
+Project folder:
+D:\Moonacres_Farm\projects\computing\olimex_esp32_gateway\WiFi_led_control
+
+ESP-IDF: v5.5 target "esp32" (Xtensa). Windows 11 CMD environment.
+
+What We Built Today
+
+App structure: Wi-Fi station connects to AP, starts HTTP server, toggles the
+user LED. HTML page at "/" with ON and OFF links. Endpoint "/led?state=0|1".
+
+Hardware mapping used:
+
+User LED: GPIO33 (active-high on this board revision).
+
+Reset button: present (RST1) tied to EN; use esp_restart() for soft reset.
+
+User button: BUT1 on GPIO34 (input only; not yet used in code).
+
+Power LED and RJ45 LEDs are not MCU-controllable.
+
+Partition table: default "Single factory app, no OTA" is sufficient for this
+sample. Sanity checks available with:
+
+idf.py partition-table
+
+idf.py size (ensure app < 1,048,576 bytes)
+
+Source Tree (key files)
+
+CMakeLists.txt (top level)
+main/CMakeLists.txt (component)
+main/main.c (starts Wi-Fi, then HTTP LED server)
+main/app_wifi.c, app_wifi.h (Wi-Fi station, event handling, wait for IP)
+main/app_httpd.c, app_httpd.h (HTTP server, "/" and "/led" handlers)
+main/Kconfig.projbuild (Wi-Fi SSID and password menu options)
+
+Fixes Applied To Compile
+
+app_wifi.c: store IP as esp_ip4_addr_t (not lwIP ip4_addr_t).
+
+app_wifi.c: include esp_netif_ip_addr.h for IPSTR/IP2STR macros.
+
+app_wifi.c: fixed malformed format string in ESP_LOGI with SSID.
+
+Result: project now builds cleanly under ESP-IDF v5.5.
+
+CLion Integration (Editor + Indexer)
+
+Approach: Use CLion for editing and code insight; keep build/flash in CMD.
+Steps:
+
+Generate compile_commands.json once (and refresh after config changes):
+idf.py -B build_clion -D CMAKE_EXPORT_COMPILE_COMMANDS=ON reconfigure
+copy /y build_clion\compile_commands.json .
+
+Open CLion via File -> Open -> select compile_commands.json and choose
+"Open as Compilation Database Project". Disable any CMake profiles in
+Settings -> Build, Execution, Deployment -> CMake.
+
+Fix CLion IntelliSense file-size limit:
+Help -> Edit Custom Properties... add:
+idea.max.intellisense.filesize=16384
+Restart CLion.
+
+Build and flash from CLion's Terminal (inherits your ESP-IDF env if CLion
+was launched from the ESP-IDF CMD window):
+idf.py build
+idf.py -p COMx flash monitor
+
+Optional launcher batch to always preload IDF env, then start CLion:
+call "C:\Espressif\frameworks\esp-idf-v5.5\export.bat"
+start "" "C:\Users\phil\AppData\Local\Programs\CLion\bin\clion64.exe"
+
+Known-Good Commands (CMD)
+
+cd /d D:\Moonacres_Farm\projects\computing\olimex_esp32_gateway\WiFi_led_control
+idf.py set-target esp32
+idf.py menuconfig (set Wi-Fi SSID and password under WiFi Configuration)
+idf.py build
+idf.py -p COMx flash monitor
+
+Notes and Cautions
+
+GPIO33 LED may be inverted on some revisions; if needed, change the compile-
+time flag in main.c (LED_ACTIVE_HIGH 0 or 1).
+
+Avoid using input-only pins (GPIO34-GPIO39) for LEDs. Beware strapping pins
+(0, 2, 12, 15) when attaching external circuits.
+
+If app size grows (TLS, FS, OTA), consider "Single factory app (large)" or an
+OTA layout via menuconfig. For now, default partitioning is fine.
+
+Proposed Next Steps
+
+Add button on GPIO34 to toggle LED with debouncing.
+
+Add /api/led?on=1 REST endpoint and JSON response.
+
+Add mDNS ("esp32-led.local") for easier access.
+
+Add OTA + adjusted partition table when features expand.
+
+
